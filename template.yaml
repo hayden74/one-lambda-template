@@ -1,0 +1,372 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Cogira backend - Single modular-monolith Lambda with router and multiple domain handlers
+
+Parameters:
+  Environment:
+    Type: String
+    Description: Environment name (dev, staging, prod)
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+  AllowedOrigins:
+    Type: String
+    Description: Comma-separated list of allowed CORS origins
+    Default: 'http://localhost:3000,http://localhost:5173'
+
+  CognitoUserPoolId:
+    Type: String
+    Description: AWS Cognito User Pool ID
+    Default: 'ap-southeast-2_sBj0gLxC1'
+
+  CognitoAppClientId:
+    Type: String
+    Description: AWS Cognito App Client ID
+    Default: '3hh17f65qckgdoi3e0dlco46bb'
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    MemorySize: 128
+    Timeout: 10
+    CodeUri: ./src/
+    Environment:
+      Variables:
+        NODE_ENV: !Ref Environment
+        LOG_LEVEL: !If [IsProd, 'warn', 'info']
+        AWS_USER_POOL_ID: !Ref CognitoUserPoolId
+        AWS_APP_CLIENT_ID: !Ref CognitoAppClientId
+        ALLOWED_ORIGINS: !Ref AllowedOrigins
+Conditions:
+  IsProd: !Equals [!Ref Environment, 'prod']
+  IsStaging: !Equals [!Ref Environment, 'staging']
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Description: Cogira API
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+      # CORS Configuration - must match Lambda middleware for consistency
+      # Note: API Gateway CORS doesn't support wildcards in origin patterns
+      # So we configure it permissively and let Lambda middleware handle validation
+      CorsConfiguration:
+        AllowOrigins:
+          - 'https://feature-dbintegration.d2iciiv7b2qmwg.amplifyapp.com'
+          - 'http://localhost:3000'
+          - 'http://localhost:5173'
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Correlation-Id
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
+        ExposeHeaders:
+          - X-Correlation-Id
+        MaxAge: 86400
+        AllowCredentials: false
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              Audience:
+                - !Ref CognitoAppClientId
+              Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}'
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: UsersTable
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      # Explicit encryption configuration (AWS managed encryption)
+      SSESpecification:
+        SSEEnabled: true
+      # Point-in-time recovery for data protection and disaster recovery
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      # Data classification tags for compliance and governance
+      Tags:
+        - Key: DataClassification
+          Value: Confidential
+        - Key: ContainsPII
+          Value: 'true'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Service
+          Value: UserManagement
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  CogiraFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: index.handler
+      Environment:
+        Variables:
+          USERS_TABLE_NAME: !Ref UsersTable
+      Events:
+        # Public endpoints - no authentication required
+        GetDocs:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/docs
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        GetDocsProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/docs/{proxy+}
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        Signup:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/auth/signup
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        SignupOptions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/auth/signup
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+        ForgotPassword:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/auth/forgot-password
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        ForgotPasswordOptions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/auth/forgot-password
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+        DocsOptions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/docs
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+        # Protected endpoints - require JWT authentication
+        # Catch-all route for all other /api/v1/* endpoints
+        # Uses DefaultAuthorizer (CognitoAuthorizer) from HttpApi.Auth
+        ApiCatchAll:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/v1/{proxy+}
+            Method: ANY
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminGetUser
+                - cognito-idp:AdminResetUserPassword
+                - cognito-idp:AdminSetUserPassword
+              Resource:
+                - !Sub 'arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}'
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !Sub '${UsersTable.Arn}/index/EmailIndex'
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Platform: node
+        Target: 'node22'
+        Sourcemap: false
+        EntryPoints:
+          - index.ts
+        Format: cjs
+
+  # CloudWatch Log Group with retention policy
+  CogiraFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${CogiraFunction}'
+      RetentionInDays: 90
+
+  # SNS Topic for CloudWatch Alarms
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Cogira Alarms
+      TopicName: !Sub 'cogira-alarms-${Environment}'
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Purpose
+          Value: Operational Alarms
+
+  # Alarm 1: Lambda Error Rate (>1% over 5 minutes)
+  LambdaErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${CogiraFunction}-ErrorRate'
+      AlarmDescription: 'Lambda error rate >1% over 5 minutes - Critical'
+      ComparisonOperator: GreaterThanThreshold
+      EvaluationPeriods: 1
+      MetricName: Errors
+      Namespace: AWS/Lambda
+      Period: 300
+      Statistic: Sum
+      Threshold: 1
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CogiraFunction
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  # Alarm 2: Lambda Throttles (any throttling detected)
+  LambdaThrottleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${CogiraFunction}-Throttles'
+      AlarmDescription: 'Lambda function throttled - investigate concurrency limits'
+      ComparisonOperator: GreaterThanThreshold
+      EvaluationPeriods: 1
+      MetricName: Throttles
+      Namespace: AWS/Lambda
+      Period: 60
+      Statistic: Sum
+      Threshold: 0
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CogiraFunction
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  # Alarm 3: DynamoDB User Errors (throttles, access denied, etc.)
+  DynamoDBUserErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${UsersTable}-UserErrors'
+      AlarmDescription: 'DynamoDB user errors detected (throttles, validation errors)'
+      ComparisonOperator: GreaterThanThreshold
+      EvaluationPeriods: 1
+      MetricName: UserErrors
+      Namespace: AWS/DynamoDB
+      Period: 60
+      Statistic: Sum
+      Threshold: 0
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: TableName
+          Value: !Ref UsersTable
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  # Alarm 4: API Gateway 5XX Errors (server errors)
+  ApiGateway5XXAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${HttpApi}-5XXErrors'
+      AlarmDescription: 'API Gateway 5XX error rate - Critical'
+      ComparisonOperator: GreaterThanThreshold
+      EvaluationPeriods: 1
+      MetricName: 5XXError
+      Namespace: AWS/ApiGateway
+      Period: 300
+      Statistic: Sum
+      Threshold: 1
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      AlarmActions:
+        - !Ref AlarmTopic
+
+Outputs:
+  HttpApiId:
+    Description: ID of the HTTP API
+    Value: !Ref HttpApi
+  HttpApiEndpoint:
+    Description: Base URL of the HTTP API
+    Value: !GetAtt HttpApi.ApiEndpoint
+  UsersEndpoint:
+    Description: Example endpoint for users routes
+    Value:
+      Fn::Sub:
+        - '${ApiEndpoint}/api/v1/docs'
+        - { ApiEndpoint: !GetAtt HttpApi.ApiEndpoint }
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt CogiraFunction.Arn
+  Environment:
+    Description: Deployment environment
+    Value: !Ref Environment
+  SignupEndpoint:
+    Description: Signup endpoint URL
+    Value:
+      Fn::Sub:
+        - '${ApiEndpoint}/api/v1/auth/signup'
+        - { ApiEndpoint: !GetAtt HttpApi.ApiEndpoint }
+  ForgotPasswordEndpoint:
+    Description: Forgot password endpoint URL
+    Value:
+      Fn::Sub:
+        - '${ApiEndpoint}/api/v1/auth/forgot-password'
+        - { ApiEndpoint: !GetAtt HttpApi.ApiEndpoint }
+  UsersTableName:
+    Description: Name of the Users DynamoDB table
+    Value: !Ref UsersTable
+  UsersTableArn:
+    Description: ARN of the Users DynamoDB table
+    Value: !GetAtt UsersTable.Arn
+  AlarmTopicArn:
+    Description: ARN of the SNS topic for alarm notifications
+    Value: !Ref AlarmTopic
+  LogGroupName:
+    Description: CloudWatch Log Group name for Lambda function
+    Value: !Ref CogiraFunctionLogGroup

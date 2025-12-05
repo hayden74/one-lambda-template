@@ -1,0 +1,63 @@
+version: 0.2
+phases:
+  install:
+    commands:
+      - pip install --user aws-sam-cli
+      - export PATH="$PATH:/root/.local/bin"
+      - export SAM_CLI_TELEMETRY=0
+  pre_build:
+    commands:
+      - |
+        echo "[DEBUG] PRE_BUILD Phase Starting"
+        echo "[DEBUG] USE_S3_ARTIFACT=${USE_S3_ARTIFACT}"
+        echo "[DEBUG] ARTIFACT_KEY=${ARTIFACT_KEY}"
+        if [ "$USE_S3_ARTIFACT" = "true" ]; then
+          echo "[DEBUG] S3 artifact mode enabled"
+          echo "Available artifacts in bucket:"
+          aws s3 ls "s3://${ARTIFACT_BUCKET}/" || echo "No artifacts found"
+          if [ -n "$ARTIFACT_KEY" ]; then
+            echo "[DEBUG] ARTIFACT_KEY is set: ${ARTIFACT_KEY}"
+            echo "Trying to download: s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}"
+            if aws s3 cp "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}" ./artifact.zip; then
+              echo "Downloaded specified artifact"
+            else
+              echo "Specified artifact not found, trying build-artifact"
+              aws s3 cp "s3://${ARTIFACT_BUCKET}/build-artifact" ./artifact.zip || exit 1
+            fi
+          else
+            echo "[DEBUG] No ARTIFACT_KEY specified, using latest artifact"
+            LATEST_KEY=$(aws s3api list-objects-v2 --bucket "${ARTIFACT_BUCKET}" --query 'sort_by(Contents, &LastModified)[-1].Key' --output text)
+            echo "Latest artifact: ${LATEST_KEY}"
+            aws s3 cp "s3://${ARTIFACT_BUCKET}/${LATEST_KEY}" ./artifact.zip || exit 1
+          fi
+          echo "[DEBUG] Extracting artifact (forcing overwrite)..."
+          unzip -o -q artifact.zip || exit 1
+          echo "[DEBUG] Artifact extracted successfully"
+        else
+          echo "[DEBUG] Pipeline artifact mode - using existing files"
+        fi
+      - ls -la
+  build:
+    commands:
+      - echo "Deploying to ${DEPLOY_ENV} environment"
+      - pwd
+      - ls -la
+      - 'test -f samconfig.toml && echo "samconfig.toml found" || echo "ERROR: samconfig.toml not found"'
+      - |
+        STACK_NAME="cogira-backend-${DEPLOY_ENV}"
+
+        if [ -f ".aws-sam/build/template.yaml" ]; then
+          TEMPLATE=".aws-sam/build/template.yaml"
+        else
+          TEMPLATE="template.yaml"
+        fi
+
+        echo "Using template: $TEMPLATE"
+
+        sam deploy \
+          --config-env "$DEPLOY_ENV" \
+          --template-file "$TEMPLATE" \
+          --stack-name "$STACK_NAME" \
+          --resolve-s3 \
+          --capabilities CAPABILITY_IAM \
+          --no-confirm-changeset || exit 1

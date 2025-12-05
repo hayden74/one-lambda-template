@@ -1,0 +1,155 @@
+
+> cogira-backend@0.1.0 test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mc:/GitRepo/cogira-backend/src[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+ [32m✓[39m tests/errors.security.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m lib/errors.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/cors.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m lib/request.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m features/auth/__tests__/utils.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m features/auth/__tests__/validators.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/request.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/requestSizeLimit.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m lib/router.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m lib/logger.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+[90mstdout[2m | tests/logger.test.ts[2m > [22m[2mLogger[2m > [22m[2mshould log structured JSON format
+[22m[39m{"key":"value","level":"info","message":"Test message","timestamp":"2025-11-13T03:51:17.928Z"}
+
+[90mstdout[2m | tests/logger.test.ts[2m > [22m[2mLogger[2m > [22m[2mshould redact sensitive fields in logs
+[22m[39m{"level":"info","message":"Sensitive info","nested":{"token":"[REDACTED]"},"password":"[REDACTED]","secret":"[REDACTED]","timestamp":"2025-11-13T03:51:17.937Z","token":"[REDACTED]"}
+
+ [32m✓[39m tests/logger.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+[90mstdout[2m | index.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: 🔐 prevent committing .env to code: https://dotenvx.com/precommit
+
+[90mstdout[2m | tests/securityHeaders.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: ⚙️  write to custom object with { processEnv: myObject }
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: ⚙️  enable debug logging with { debug: true }
+
+ [32m✓[39m lib/middy/validation.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 75[2mms[22m[39m
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mcreateUser[2m > [22m[2mcreates user successfully
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.964Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"email":"test@cognizant.com","level":"info","message":"Creating user in Cognito","name":"Test User","timestamp":"2025-11-13T03:51:22.970Z"}
+{"email":"test@cognizant.com","level":"info","message":"User created successfully","timestamp":"2025-11-13T03:51:22.971Z","username":"test@cognizant.com"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mcreateUser[2m > [22m[2mhandles errors
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.978Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"email":"test@cognizant.com","level":"info","message":"Creating user in Cognito","name":"Test","timestamp":"2025-11-13T03:51:22.979Z"}
+{"email":"test@cognizant.com","error":"UsernameExistsException","level":"error","message":"Failed to create user Create failed","timestamp":"2025-11-13T03:51:22.980Z"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mgetUserByEmail[2m > [22m[2mgets user successfully
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.984Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"email":"test@cognizant.com","level":"info","message":"Getting user by email","timestamp":"2025-11-13T03:51:22.984Z"}
+{"email":"test@cognizant.com","level":"info","message":"User found","timestamp":"2025-11-13T03:51:22.985Z","userStatus":"CONFIRMED","username":"test@cognizant.com"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mgetUserByEmail[2m > [22m[2mhandles errors
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.986Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"email":"test@cognizant.com","level":"info","message":"Getting user by email","timestamp":"2025-11-13T03:51:22.986Z"}
+{"email":"test@cognizant.com","error":"UserNotFoundException","level":"error","message":"Failed to get user User not found","timestamp":"2025-11-13T03:51:22.987Z"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mresetUserPassword[2m > [22m[2mresets password successfully
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.989Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"level":"info","message":"Resetting user password","timestamp":"2025-11-13T03:51:22.990Z","username":"test@cognizant.com"}
+{"level":"info","message":"Password reset initiated","timestamp":"2025-11-13T03:51:22.990Z","username":"test@cognizant.com"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2mresetUserPassword[2m > [22m[2mhandles errors
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.994Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"level":"info","message":"Resetting user password","timestamp":"2025-11-13T03:51:22.994Z","username":"test@cognizant.com"}
+{"error":"Error","level":"error","message":"Failed to reset password Reset failed","timestamp":"2025-11-13T03:51:22.994Z","username":"test@cognizant.com"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2msetUserPassword[2m > [22m[2msets password successfully
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.996Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"level":"info","message":"Setting user password","timestamp":"2025-11-13T03:51:22.996Z","username":"test@cognizant.com"}
+{"level":"info","message":"Password set successfully","timestamp":"2025-11-13T03:51:22.996Z","username":"test@cognizant.com"}
+
+[90mstdout[2m | features/auth/__tests__/cognitoService.test.ts[2m > [22m[2mCognitoService[2m > [22m[2msetUserPassword[2m > [22m[2mhandles errors
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:22.997Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+{"level":"info","message":"Setting user password","timestamp":"2025-11-13T03:51:22.997Z","username":"test@cognizant.com"}
+{"error":"Error","level":"error","message":"Failed to set password Set password failed","timestamp":"2025-11-13T03:51:22.998Z","username":"test@cognizant.com"}
+
+ [32m✓[39m features/auth/__tests__/cognitoService.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 45[2mms[22m[39m
+ [32m✓[39m docs/openapi.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 832[2mms[22m[39m
+   [33m[2m✓[22m[39m OpenAPI document structure[2m > [22mexposes a valid skeleton document [33m826[2mms[22m[39m
+ [32m✓[39m lib/middy/errorHandler.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+[90mstdout[2m | tests/integration/handler.integration.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: 🗂️ backup and recover secrets: https://dotenvx.com/ops
+
+ [32m✓[39m tests/request.versioning.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m features/auth/__tests__/auth.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m lib/xray.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m lib/http.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m lib/middy/metrics.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1588[2mms[22m[39m
+   [33m[2m✓[22m[39m metrics middleware[2m > [22mlogs error metrics [33m1566[2mms[22m[39m
+ [32m✓[39m lib/metrics.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1596[2mms[22m[39m
+   [33m[2m✓[22m[39m metrics[2m > [22memits error metrics [33m1568[2mms[22m[39m
+[90mstdout[2m | lib/config.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: ⚙️  suppress all logs with { quiet: true }
+
+ [32m✓[39m lib/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+[90mstdout[2m | tests/config.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: ⚙️  specify custom .env file path with { path: '/custom/path/.env' }
+
+ [32m✓[39m tests/config.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m features/auth/authController.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m models/user.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m features/docs/docsController.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m models/authToken.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m features/auth/authController.security.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m features/auth/cognitoService.security.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m features/auth/cognitoService.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 6[2mms[22m[39m
+[90mstdout[2m | features/index.test.ts
+[22m[39m[dotenv@17.2.3] injecting env (2) from ..\env\test.env -- tip: 🛠️  run anywhere with `dotenvx run -- yourcommand`
+
+ [32m✓[39m lib/middy/correlationId.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+[90mstdout[2m | features/index.test.ts
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:39.172Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+
+ [32m✓[39m features/index.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m features/auth/validators.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m features/auth/validators.security.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 7[2mms[22m[39m
+[90mstdout[2m | tests/securityHeaders.test.ts
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:41.550Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+
+[90mstdout[2m | tests/integration/handler.integration.test.ts
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:41.555Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+
+[90mstdout[2m | index.test.ts
+[22m[39m{"level":"info","message":"CognitoService initialized","region":"ap-southeast-2","timestamp":"2025-11-13T03:51:41.556Z","userPoolId":"ap-southeast-2_sBj0gLxC1"}
+
+[90mstdout[2m | tests/integration/handler.integration.test.ts[2m > [22m[2mHTTP integration: handler (middy + router)[2m > [22m[2mGET /docs returns 200 with HTML and security headers
+[22m[39m{"_aws":{"Timestamp":1763005902413,"CloudWatchMetrics":[{"Namespace":"Cogira/Api","Dimensions":[["Service","FunctionName","Environment","Route","Method","StatusCode"]],"Metrics":[{"Name":"RequestCount","Unit":"Count"},{"Name":"DurationMs","Unit":"Milliseconds"},{"Name":"ErrorCount","Unit":"Count"}]}]},"Service":"cogira-backend","FunctionName":"local","Environment":"test","Route":"/docs","Method":"GET","StatusCode":"200","RequestCount":1,"DurationMs":0,"ErrorCount":0}
+
+[90mstdout[2m | tests/securityHeaders.test.ts[2m > [22m[2mSecurity Headers[2m > [22m[2mapplies security headers to all responses
+[22m[39m{"_aws":{"Timestamp":1763005902408,"CloudWatchMetrics":[{"Namespace":"Cogira/Api","Dimensions":[["Service","FunctionName","Environment","Route","Method","StatusCode"]],"Metrics":[{"Name":"RequestCount","Unit":"Count"},{"Name":"DurationMs","Unit":"Milliseconds"},{"Name":"ErrorCount","Unit":"Count"}]}]},"Service":"cogira-backend","FunctionName":"local","Environment":"test","Route":"/docs","Method":"GET","StatusCode":"200","RequestCount":1,"DurationMs":1,"ErrorCount":0}
+
+[90mstdout[2m | tests/securityHeaders.test.ts[2m > [22m[2mSecurity Headers[2m > [22m[2mapplies security headers to error responses
+[22m[39m{"_aws":{"Timestamp":1763005902413,"CloudWatchMetrics":[{"Namespace":"Cogira/Api","Dimensions":[["Service","FunctionName","Environment","Route","Method","StatusCode"]],"Metrics":[{"Name":"RequestCount","Unit":"Count"},{"Name":"DurationMs","Unit":"Milliseconds"},{"Name":"ErrorCount","Unit":"Count"}]}]},"Service":"cogira-backend","FunctionName":"local","Environment":"test","Route":"/nonexistent","Method":"GET","StatusCode":"404","RequestCount":1,"DurationMs":0,"ErrorCount":0}
+
+[90mstdout[2m | tests/integration/handler.integration.test.ts[2m > [22m[2mHTTP integration: handler (middy + router)[2m > [22m[2mGET unknown route returns 404 JSON
+[22m[39m{"_aws":{"Timestamp":1763005902417,"CloudWatchMetrics":[{"Namespace":"Cogira/Api","Dimensions":[["Service","FunctionName","Environment","Route","Method","StatusCode"]],"Metrics":[{"Name":"RequestCount","Unit":"Count"},{"Name":"DurationMs","Unit":"Milliseconds"},{"Name":"ErrorCount","Unit":"Count"}]}]},"Service":"cogira-backend","FunctionName":"local","Environment":"test","Route":"/unknown","Method":"GET","StatusCode":"404","RequestCount":1,"DurationMs":0,"ErrorCount":0}
+
+ [32m✓[39m tests/securityHeaders.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/integration/handler.integration.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m index.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m37 passed[39m[22m[90m (37)[39m
+[2m      Tests [22m [1m[32m128 passed[39m[22m[90m (128)[39m
+[2m   Start at [22m 14:51:02
+[2m   Duration [22m 43.03s[2m (transform 10.81s, setup 14.33s, collect 130.11s, tests 4.39s, environment 18ms, prepare 62.45s)[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+---------------|---------|----------|---------|---------|-------------------
+File           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+---------------|---------|----------|---------|---------|-------------------
+All files      |      50 |      100 |     100 |      50 |                   
+ utils.ts      |     100 |      100 |     100 |     100 |                   
+ utils.ts      |       0 |      100 |     100 |       0 | 5-22              
+ validators.ts |     100 |      100 |     100 |     100 |                   
+ validators.ts |       0 |      100 |     100 |       0 | 6-57              
+---------------|---------|----------|---------|---------|-------------------

@@ -1,0 +1,38 @@
+version = 0.1
+
+[default.build.parameters]
+use_container = false
+
+[default.deploy.parameters]
+stack_name = "cogira-backend"
+s3_prefix = "cogira/backend"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+resolve_s3 = true
+# profile = "default"        # uncomment and set if you use a named AWS CLI profile
+# region  = "us-east-1"      # optional; falls back to your CLI default
+
+[dev.build.parameters]
+use_container = false
+
+[dev.deploy.parameters]
+stack_name = "cogira-backend-dev"
+s3_prefix = "cogira/backend"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+resolve_s3 = true
+region  = "ap-southeast-2"
+parameter_overrides = "Environment=dev AllowedOrigins=\"http://localhost:3000,http://localhost:5173,https://feature-dbintegration.d2iciiv7b2qmwg.amplifyapp.com,https://*.d2iciiv7b2qmwg.amplifyapp.com\" CognitoUserPoolId=\"ap-southeast-2_sBj0gLxC1\" CognitoAppClientId=\"3hh17f65qckgdoi3e0dlco46bb\""
+
+[prod.build.parameters]
+use_container = false
+
+[prod.deploy.parameters]
+stack_name = "cogira-backend-prod"
+s3_prefix = "cogira/backend"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+resolve_s3 = true
+region  = "us-east-1"
+parameter_overrides = "Environment=prod AllowedOrigins=\"https://app.cogira.com\" CognitoUserPoolId=\"REPLACE_WITH_PROD_USER_POOL_ID\" CognitoAppClientId=\"REPLACE_WITH_PROD_APP_CLIENT_ID\""
+

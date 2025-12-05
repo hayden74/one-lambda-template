@@ -1,0 +1,22 @@
+# SAM
+.aws-sam/
+
+# Node
+node_modules/
+src/node_modules/
+**/coverage/
+
+# TypeScript
+*.tsbuildinfo
+dist/
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Sample/Example code (not part of production)
+src-sample/
+src/coverage-report.json

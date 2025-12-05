@@ -1,0 +1,796 @@
+openapi: 3.0.3
+info:
+  title: Cogira Tasks API
+  version: 1.0.0
+  description: >-
+    REST API for Cogira task management. Provides CRUD operations for tasks in a Jira-like application.
+  contact:
+    name: API Support
+    email: api@cogira.com
+  license:
+    name: MIT
+servers:
+  - url: https://api.cogira.com
+    description: Production server
+  - url: https://staging-api.cogira.com
+    description: Staging server
+  - url: http://localhost:3000
+    description: Local development server
+tags:
+  - name: Tasks
+    description: Task management endpoints for creating, retrieving, updating, and deleting tasks
+paths:
+  /api/v1/tasks:
+    get:
+      summary: List all tasks
+      description: >-
+        Retrieve a list of all tasks. Supports filtering, pagination, and sorting.
+        Returns tasks accessible by the authenticated user.
+      tags:
+        - Tasks
+      operationId: listTasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by task status
+          required: false
+          schema:
+            type: string
+            enum:
+              - open
+              - in-progress
+              - completed
+        - name: priority
+          in: query
+          description: Filter by priority level
+          required: false
+          schema:
+            type: string
+            enum:
+              - Critical
+              - High
+              - Medium
+              - Low
+        - name: issueType
+          in: query
+          description: Filter by issue type
+          required: false
+          schema:
+            type: string
+            enum:
+              - Epic
+              - Story
+              - Task
+              - Sub-task
+              - Bug
+              - Risk
+        - name: assignee
+          in: query
+          description: Filter by assignee user ID
+          required: false
+          schema:
+            type: string
+        - name: reporter
+          in: query
+          description: Filter by reporter user ID
+          required: false
+          schema:
+            type: string
+        - name: sprint
+          in: query
+          description: Filter by sprint ID
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Page number for pagination (1-indexed)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: sortBy
+          in: query
+          description: Field to sort by
+          required: false
+          schema:
+            type: string
+            enum:
+              - creationDate
+              - dueDate
+              - priority
+              - status
+            default: creationDate
+        - name: sortOrder
+          in: query
+          description: Sort order
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: Tasks retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListResponse'
+              example:
+                tasks:
+                  - id: '550e8400-e29b-41d4-a716-446655440000'
+                    title: Implement user authentication
+                    description: Add JWT-based authentication for the API
+                    issueType: Task
+                    status: in-progress
+                    priority: High
+                    reporter: '123e4567-e89b-12d3-a456-426614174000'
+                    assignee: '987fcdeb-51a2-43d7-9876-543210987654'
+                    sprint: 'sprint-2025-01'
+                    acceptanceCriteria: Users can login and receive a valid JWT token
+                    creationDate: '2025-01-15T10:30:00Z'
+                    dueDate: '2025-02-01T17:00:00Z'
+                    comments: []
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 45
+                  totalPages: 3
+        '401':
+          description: Unauthorized - missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: Unauthorized
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Tasks
+      summary: Create a new task
+      description: >-
+        Creates a new task. The reporter field is automatically set to the authenticated user's ID.
+      operationId: createTask
+      security:
+        - bearerAuth: []
+      requestBody:
+        description: Task data for creation (reporter will be auto-set to authenticated user)
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+            examples:
+              createTask:
+                summary: Create a new task
+                value:
+                  title: Implement user authentication
+                  description: Add JWT-based authentication for the API
+                  issueType: Task
+                  status: open
+                  priority: High
+                  assignee: '987fcdeb-51a2-43d7-9876-543210987654'
+                  sprint: 'sprint-2025-01'
+                  acceptanceCriteria: Users can login and receive a valid JWT token
+                  dueDate: '2025-02-01T17:00:00Z'
+        required: true
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '550e8400-e29b-41d4-a716-446655440000'
+                title: Implement user authentication
+                description: Add JWT-based authentication for the API
+                issueType: Task
+                status: open
+                priority: High
+                reporter: '123e4567-e89b-12d3-a456-426614174000'
+                assignee: '987fcdeb-51a2-43d7-9876-543210987654'
+                sprint: 'sprint-2025-01'
+                acceptanceCriteria: Users can login and receive a valid JWT token
+                creationDate: '2025-01-15T10:30:00Z'
+                dueDate: '2025-02-01T17:00:00Z'
+                comments: []
+        '400':
+          description: Invalid request (validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Invalid task creation request
+                details:
+                  - field: title
+                    message: must not be empty
+                  - field: priority
+                    message: must be one of [Critical, High, Medium, Low]
+        '401':
+          description: Unauthorized - missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: Unauthorized
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/tasks/{id}:
+    get:
+      tags:
+        - Tasks
+      summary: Get a task by ID
+      description: Retrieve a specific task by its unique identifier
+      operationId: getTaskById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Unique task identifier
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '550e8400-e29b-41d4-a716-446655440000'
+                title: Implement user authentication
+                description: Add JWT-based authentication for the API
+                issueType: Task
+                status: in-progress
+                priority: High
+                reporter: '123e4567-e89b-12d3-a456-426614174000'
+                assignee: '987fcdeb-51a2-43d7-9876-543210987654'
+                sprint: 'sprint-2025-01'
+                acceptanceCriteria: Users can login and receive a valid JWT token
+                creationDate: '2025-01-15T10:30:00Z'
+                dueDate: '2025-02-01T17:00:00Z'
+                comments:
+                  - userId: '987fcdeb-51a2-43d7-9876-543210987654'
+                    timestamp: '2025-01-16T14:22:00Z'
+                    comment: Started working on this task
+        '401':
+          description: Unauthorized - missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: Unauthorized
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Not Found
+                message: Task not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags:
+        - Tasks
+      summary: Update a task
+      description: >-
+        Partially update an existing task. Only provided fields will be updated.
+        The reporter field cannot be changed.
+      operationId: updateTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Unique task identifier
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Task fields to update (partial update)
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+            examples:
+              updateStatus:
+                summary: Update task status
+                value:
+                  status: in-progress
+              updateAssignee:
+                summary: Reassign task
+                value:
+                  assignee: '111e2222-e33b-44c5-a666-777788889999'
+              updateMultipleFields:
+                summary: Update multiple fields
+                value:
+                  status: completed
+                  priority: Medium
+                  description: Updated description with more details
+        required: true
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: '550e8400-e29b-41d4-a716-446655440000'
+                title: Implement user authentication
+                description: Updated description with more details
+                issueType: Task
+                status: completed
+                priority: Medium
+                reporter: '123e4567-e89b-12d3-a456-426614174000'
+                assignee: '111e2222-e33b-44c5-a666-777788889999'
+                sprint: 'sprint-2025-01'
+                acceptanceCriteria: Users can login and receive a valid JWT token
+                creationDate: '2025-01-15T10:30:00Z'
+                dueDate: '2025-02-01T17:00:00Z'
+                comments: []
+        '400':
+          description: Invalid request (validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Invalid task update request
+                details:
+                  - field: status
+                    message: must be one of [open, in-progress, completed]
+        '401':
+          description: Unauthorized - missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: Unauthorized
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Not Found
+                message: Task not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Tasks
+      summary: Delete a task
+      description: Permanently delete a task by its unique identifier
+      operationId: deleteTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Unique task identifier
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Task deleted successfully
+        '401':
+          description: Unauthorized - missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: Unauthorized
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Not Found
+                message: Task not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - issueType
+        - status
+        - priority
+        - reporter
+        - creationDate
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique task identifier
+          example: '550e8400-e29b-41d4-a716-446655440000'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title
+          example: Implement user authentication
+        description:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 5000
+          description: Detailed description of the task
+          example: Add JWT-based authentication for the API
+        issueType:
+          type: string
+          enum:
+            - Epic
+            - Story
+            - Task
+            - Sub-task
+            - Bug
+            - Risk
+          description: Type of issue
+          example: Task
+        status:
+          type: string
+          enum:
+            - open
+            - in-progress
+            - completed
+          description: Current status of the task
+          example: open
+        priority:
+          type: string
+          enum:
+            - Critical
+            - High
+            - Medium
+            - Low
+          description: Priority level of the task
+          example: High
+        reporter:
+          type: string
+          format: uuid
+          description: User ID of the person who created the task (auto-set on creation)
+          example: '123e4567-e89b-12d3-a456-426614174000'
+        assignee:
+          type: string
+          format: uuid
+          nullable: true
+          description: User ID of the person assigned to the task
+          example: '987fcdeb-51a2-43d7-9876-543210987654'
+        sprint:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          description: Sprint ID associated with the task (references sprint.id in DynamoDB)
+          example: 'sprint-2025-01'
+        acceptanceCriteria:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 2000
+          description: Criteria that must be met for the task to be considered complete
+          example: Users can login and receive a valid JWT token
+        creationDate:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created (ISO 8601)
+          example: '2025-01-15T10:30:00Z'
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: Due date for the task (ISO 8601)
+          example: '2025-02-01T17:00:00Z'
+        comments:
+          type: array
+          description: List of comments on the task
+          items:
+            $ref: '#/components/schemas/Comment'
+          default: []
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+        - issueType
+        - status
+        - priority
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title
+          example: Implement user authentication
+        description:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 5000
+          description: Detailed description of the task
+          example: Add JWT-based authentication for the API
+        issueType:
+          type: string
+          enum:
+            - Epic
+            - Story
+            - Task
+            - Sub-task
+            - Bug
+            - Risk
+          description: Type of issue
+          example: Task
+        status:
+          type: string
+          enum:
+            - open
+            - in-progress
+            - completed
+          description: Initial status of the task
+          example: open
+        priority:
+          type: string
+          enum:
+            - Critical
+            - High
+            - Medium
+            - Low
+          description: Priority level of the task
+          example: High
+        assignee:
+          type: string
+          format: uuid
+          nullable: true
+          description: User ID of the person assigned to the task
+          example: '987fcdeb-51a2-43d7-9876-543210987654'
+        sprint:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          description: Sprint ID associated with the task (references sprint.id in DynamoDB)
+          example: 'sprint-2025-01'
+        acceptanceCriteria:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 2000
+          description: Criteria that must be met for the task to be considered complete
+          example: Users can login and receive a valid JWT token
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: Due date for the task (ISO 8601)
+          example: '2025-02-01T17:00:00Z'
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title
+          example: Implement user authentication
+        description:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 5000
+          description: Detailed description of the task
+          example: Add JWT-based authentication for the API
+        issueType:
+          type: string
+          enum:
+            - Epic
+            - Story
+            - Task
+            - Sub-task
+            - Bug
+            - Risk
+          description: Type of issue
+          example: Task
+        status:
+          type: string
+          enum:
+            - open
+            - in-progress
+            - completed
+          description: Current status of the task
+          example: in-progress
+        priority:
+          type: string
+          enum:
+            - Critical
+            - High
+            - Medium
+            - Low
+          description: Priority level of the task
+          example: High
+        assignee:
+          type: string
+          format: uuid
+          nullable: true
+          description: User ID of the person assigned to the task
+          example: '987fcdeb-51a2-43d7-9876-543210987654'
+        sprint:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          description: Sprint ID associated with the task (references sprint.id in DynamoDB)
+          example: 'sprint-2025-01'
+        acceptanceCriteria:
+          type: string
+          nullable: true
+          minLength: 0
+          maxLength: 2000
+          description: Criteria that must be met for the task to be considered complete
+          example: Users can login and receive a valid JWT token
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: Due date for the task (ISO 8601)
+          example: '2025-02-01T17:00:00Z'
+    TaskListResponse:
+      type: object
+      required:
+        - tasks
+        - pagination
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        pagination:
+          type: object
+          required:
+            - page
+            - limit
+            - total
+            - totalPages
+          properties:
+            page:
+              type: integer
+              description: Current page number
+              example: 1
+            limit:
+              type: integer
+              description: Number of items per page
+              example: 20
+            total:
+              type: integer
+              description: Total number of tasks
+              example: 45
+            totalPages:
+              type: integer
+              description: Total number of pages
+              example: 3
+    Comment:
+      type: object
+      required:
+        - userId
+        - timestamp
+        - comment
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID of the commenter
+          example: '987fcdeb-51a2-43d7-9876-543210987654'
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp when the comment was created (ISO 8601)
+          example: '2025-01-16T14:22:00Z'
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Comment text
+          example: Started working on this task
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Error type
+          example: Bad Request
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Error message
+          example: Invalid request
+        details:
+          type: array
+          description: Validation error details
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                minLength: 1
+                maxLength: 100
+                description: Field name
+              message:
+                type: string
+                minLength: 1
+                maxLength: 200
+                description: Error message
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT token obtained from AWS Cognito authentication. Include in
+        Authorization header as: Bearer <token>

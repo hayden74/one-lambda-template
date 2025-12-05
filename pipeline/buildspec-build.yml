@@ -1,0 +1,55 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - pip install --user aws-sam-cli
+      - export PATH="$PATH:/root/.local/bin"
+      - export SAM_CLI_TELEMETRY=0
+      - npm install -g esbuild
+      - sam --version
+  pre_build:
+    commands:
+      - echo "Git commit SHA $CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - sam validate --template template.yaml || exit 1
+      - test -d "src" || (echo "src directory not found" && exit 1)
+      - (cd src && npm ci) || exit 1
+      - echo "Running dependency security audit..."
+      - (cd src && npm audit --audit-level=high) || exit 1
+      - echo "Generating full vulnerability report..."
+      - (cd src && npm audit --json > security-audit.json 2>/dev/null) || echo "Audit report generated with vulnerabilities found"
+      - mv src/security-audit.json . 2>/dev/null || echo "Audit report location adjusted"
+      - echo "Security scan completed"
+      - (cd src && npm test) || exit 1
+  build:
+    commands:
+      - echo "Building with CONFIG_ENV=${ENV:-dev}"
+      - sam build --config-env ${ENV:-dev} || exit 1
+  post_build:
+    commands:
+      - echo "Git commit SHA $CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - |
+        if [ "${BUILD_TYPE:-pipeline}" = "branch" ]; then
+          echo "Branch build completed"
+          echo "Artifact will be available as: build-artifact.zip"
+          echo "Git commit: $CODEBUILD_RESOLVED_SOURCE_VERSION"
+          echo "To deploy this specific commit, use ARTIFACT_KEY=build-artifact.zip"
+        else
+          echo "Pipeline build completed - proceeding to deployment"
+        fi
+    finally:
+      - |
+        if [ "${BUILD_TYPE:-pipeline}" = "branch" ]; then
+          echo "Creating commit-specific artifact copy"
+          aws s3 cp "s3://${ARTIFACT_BUCKET}/build-artifact.zip" "s3://${ARTIFACT_BUCKET}/${CODEBUILD_RESOLVED_SOURCE_VERSION}.zip" || echo "Artifact not yet available for copy"
+          echo "Commit-specific artifact: ${CODEBUILD_RESOLVED_SOURCE_VERSION}.zip"
+        fi
+artifacts:
+  files:
+    - template.yaml
+    - samconfig.toml
+    - .aws-sam/**/*
+    - security-audit.json
+  discard-paths: no
+
